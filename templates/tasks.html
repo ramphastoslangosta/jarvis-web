@@ -16,6 +16,9 @@
                 <button onclick="refreshTasksData()" class="bg-gray-600 text-white px-4 py-2 rounded-md hover:bg-gray-700 text-sm font-medium">
                     🔄 Refresh
                 </button>
+                <button onclick="manualDebugTest()" class="bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 text-sm font-medium">
+                    🐛 Debug
+                </button>
             </div>
         </div>
     </div>
@@ -49,9 +52,9 @@
                 
                 <!-- Stats -->
                 <div id="task-stats" class="flex space-x-6 text-sm text-gray-600">
-                    <span>Total: <span id="total-tasks" class="font-medium">-</span></span>
-                    <span>In Progress: <span id="inprogress-tasks" class="font-medium">-</span></span>
-                    <span>Done: <span id="done-tasks" class="font-medium">-</span></span>
+                    <span>Total: <span id="total-tasks-stat" class="font-medium">-</span></span>
+                    <span>In Progress: <span id="inprogress-tasks-stat" class="font-medium">-</span></span>
+                    <span>Done: <span id="done-tasks-stat" class="font-medium">-</span></span>
                 </div>
             </div>
         </div>
@@ -113,7 +116,7 @@
                         In Review (<span id="inreview-count">0</span>)
                     </h3>
                 </div>
-                <div id="in_review-tasks" class="p-4 space-y-3 min-h-96">
+                <div id="inreview-tasks" class="p-4 space-y-3 min-h-96">
                     <!-- Tasks will be loaded here -->
                 </div>
             </div>

@@ -67,7 +67,7 @@ class JarvisWorkflow(BaseModel):
         description="Patrón de schedule (ej: '07:00', 'hourly', 'daily')"
     )
     prompt_template: str = Field(
-        description="Path al template de prompt (ej: '.jarvis/prompts/morning_brief.md')"
+        description="Path al template de prompt (ej: '../jarvis-data/prompts/morning_brief.md')"
     )
     model: Optional[str] = Field(default="sonnet", description="Modelo de IA a usar")
     config: Dict[str, Any] = Field(
@@ -90,7 +90,7 @@ class DataCollectors:
     async def _save_output(workflow_name: str, content: str):
         """Guarda el output de un workflow en archivo"""
         try:
-            output_dir = Path(".jarvis/outputs")
+            output_dir = Path("../jarvis-data/outputs")
             if workflow_name == "morning_briefing":
                 output_dir = output_dir / "briefings"
             elif "tracker" in workflow_name:
@@ -113,7 +113,7 @@ class DataCollectors:
             console.print(f"[yellow]⚠️ Error guardando output: {e}[/yellow]")
     
     @staticmethod
-    async def load_config_data(config_file: str = ".jarvis/config.yaml") -> Dict[str, Any]:
+    async def load_config_data(config_file: str = "../jarvis-data/config.yaml") -> Dict[str, Any]:
         """Carga datos de configuración desde YAML"""
         try:
             with open(config_file, "r", encoding="utf-8") as f:
@@ -406,7 +406,7 @@ Por favor genera el resultado solicitado usando esta información."""
             "monitored_repos": repos,
             "github_activity_today": await DataCollectors.collect_github_activity(repos),
             "github_goals": config_data.get("github", {}),
-            "metrics_history": "Ver .jarvis/data/metrics_history.json",
+            "metrics_history": "Ver ../jarvis-data/data/metrics_history.json",
             "sprint_status": config_data.get("sprint", {})
         }
         
@@ -426,7 +426,7 @@ Por favor genera el resultado solicitado usando esta información."""
         # Cargar datos del sprint actual
         sprint_data = {}
         try:
-            sprint_file = Path(".jarvis/data/current_sprint.yaml")
+            sprint_file = Path("../jarvis-data/data/current_sprint.yaml")
             if sprint_file.exists():
                 with open(sprint_file, 'r') as f:
                     sprint_data = yaml.safe_load(f) or {}
@@ -462,7 +462,7 @@ Por favor genera el resultado solicitado usando esta información."""
         result = await JarvisAgents.execute_workflow(workflow, context_data)
         
         # Guardar resultado del coaching
-        output_dir = Path(".jarvis/outputs/coaching_sessions")
+        output_dir = Path("../jarvis-data/outputs/coaching_sessions")
         output_dir.mkdir(parents=True, exist_ok=True)
         
         timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M")
@@ -486,7 +486,7 @@ Por favor genera el resultado solicitado usando esta información."""
         # Cargar datos de goals personales
         goals_data = {}
         try:
-            goals_file = Path(".jarvis/data/personal_goals.yaml")
+            goals_file = Path("../jarvis-data/data/personal_goals.yaml")
             if goals_file.exists():
                 with open(goals_file, 'r') as f:
                     goals_data = yaml.safe_load(f) or {}
@@ -513,7 +513,7 @@ Por favor genera el resultado solicitado usando esta información."""
         result = await JarvisAgents.execute_workflow(workflow, context_data)
         
         # Guardar resultado del análisis
-        output_dir = Path(".jarvis/outputs/goal_analysis")
+        output_dir = Path("../jarvis-data/outputs/goal_analysis")
         output_dir.mkdir(parents=True, exist_ok=True)
         
         timestamp = datetime.now().strftime("%Y-%m-%d")
@@ -590,7 +590,7 @@ class JarvisScheduler:
 class JarvisSystem:
     """Sistema principal de Jarvis (adaptado de AgenticDropZone)"""
     
-    def __init__(self, config_file: Path = Path(".jarvis/config.yaml")):
+    def __init__(self, config_file: Path = Path("../jarvis-data/config.yaml")):
         self.config_file = config_file
         self.config: Optional[JarvisConfig] = None
         self.scheduler = None
@@ -624,7 +624,7 @@ class JarvisSystem:
                         agent=agent_mapping.get(workflow_name, AgentType.GITHUB_TRACKER),
                         trigger=TriggerType.SCHEDULE,
                         schedule_pattern=workflow_data.get("schedule", "08:00"),
-                        prompt_template=f".jarvis/prompts/{workflow_name}.md",
+                        prompt_template=f"../jarvis-data/prompts/{workflow_name}.md",
                         model="sonnet",
                         config=workflow_data,
                         enabled=workflow_data.get("enabled", True)

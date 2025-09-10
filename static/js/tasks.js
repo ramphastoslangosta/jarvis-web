@@ -11,6 +11,8 @@ async function refreshTasksData() {
     try {
         const response = await JarvisApp.api('/tasks');
         allTasks = response.tasks || [];
+        console.log('📝 Loaded tasks:', allTasks.length, 'total tasks');
+        console.log('📊 Task statuses:', allTasks.map(t => `${t.title}: ${t.status}`));
         applyFilters();
         updateTaskStats();
         JarvisApp.updateTimestamp();
@@ -43,24 +45,86 @@ function applyFilters() {
 function updateTaskBoard() {
     const statuses = ['todo', 'in_progress', 'blocked', 'in_review', 'done'];
     
+    console.log('Updating task board with', filteredTasks.length, 'filtered tasks');
+    
     statuses.forEach(status => {
-        const container = document.getElementById(`${status.replace('_', '')}-tasks`);
-        const countElement = document.getElementById(`${status.replace('_', '')}-count`);
+        // Map status to correct container ID
+        const statusMap = {
+            'todo': 'todo-tasks',
+            'in_progress': 'inprogress-tasks', 
+            'blocked': 'blocked-tasks',
+            'in_review': 'inreview-tasks',
+            'done': 'done-tasks'
+        };
         
-        if (!container) return;
+        const countMap = {
+            'todo': 'todo-count',
+            'in_progress': 'inprogress-count',
+            'blocked': 'blocked-count', 
+            'in_review': 'inreview-count',
+            'done': 'done-count'
+        };
+        
+        const containerId = statusMap[status];
+        const countId = countMap[status];
+        const container = document.getElementById(containerId);
+        const countElement = document.getElementById(countId);
+        
+        // Detailed container debugging
+        console.log(`🎯 Targeting container: ${containerId}`);
+        if (container) {
+            console.log(`  ✅ Container found: tagName=${container.tagName}, className="${container.className}"`);
+            console.log(`  📏 Container parent: ${container.parentElement ? container.parentElement.tagName + '.' + container.parentElement.className : 'none'}`);
+            console.log(`  📍 Container position in DOM: ${Array.from(document.querySelectorAll(`#${containerId}`)).length} elements with this ID`);
+        } else {
+            console.warn(`Container not found: ${containerId}`);
+            return;
+        }
         
         const statusTasks = filteredTasks.filter(task => task.status === status);
+        console.log(`Status ${status}: found ${statusTasks.length} tasks`);
         
         // Update count
         if (countElement) {
             countElement.textContent = statusTasks.length;
+        } else {
+            console.warn(`Count element not found: ${countId}`);
         }
         
         // Update tasks
         if (statusTasks.length === 0) {
             container.innerHTML = '<div class="text-center text-gray-500 py-8 text-sm">No tasks</div>';
         } else {
-            container.innerHTML = statusTasks.map(task => createTaskCard(task)).join('');
+            console.log(`Rendering ${statusTasks.length} tasks for status ${status}`);
+            try {
+                const taskCards = statusTasks.map(task => {
+                    console.log(`Creating card for task: ${task.title}`);
+                    return createTaskCard(task);
+                });
+                const htmlContent = taskCards.join('');
+                console.log(`Generated HTML length: ${htmlContent.length} characters`);
+                container.innerHTML = htmlContent;
+                
+                // Immediate verification
+                const actualContent = container.innerHTML;
+                console.log(`✅ Successfully rendered ${statusTasks.length} tasks in ${containerId}`);
+                console.log(`🔍 Container content after rendering (first 200 chars): ${actualContent.substring(0, 200)}...`);
+                console.log(`📊 Container child count: ${container.children.length}`);
+                
+                // Check again after a brief delay
+                setTimeout(() => {
+                    const delayedContent = document.getElementById(containerId).innerHTML;
+                    if (delayedContent !== actualContent) {
+                        console.warn(`⚠️ Container content changed! Now: ${delayedContent.substring(0, 100)}...`);
+                    } else {
+                        console.log(`✅ Container content stable after 100ms`);
+                    }
+                }, 100);
+                
+            } catch (error) {
+                console.error(`❌ Error rendering tasks for ${status}:`, error);
+                container.innerHTML = `<div class="text-red-500 p-4">Error rendering tasks: ${error.message}</div>`;
+            }
         }
     });
 }
@@ -211,9 +275,12 @@ function updateTaskStats() {
         done: allTasks.filter(t => t.status === 'done').length
     };
     
-    document.getElementById('total-tasks').textContent = stats.total;
-    document.getElementById('inprogress-tasks').textContent = stats.inprogress;
-    document.getElementById('done-tasks').textContent = stats.done;
+    // Update stats display (separate IDs from container IDs)
+    document.getElementById('total-tasks-stat').textContent = stats.total;
+    document.getElementById('inprogress-tasks-stat').textContent = stats.inprogress;
+    document.getElementById('done-tasks-stat').textContent = stats.done;
+    
+    console.log('📈 Task stats updated:', stats);
 }
 
 // Show task details modal
@@ -347,14 +414,145 @@ window.refreshPageData = refreshTasksData;
 
 // Page-specific initialization
 document.addEventListener('DOMContentLoaded', () => {
-    console.log('Tasks script loaded');
+    console.log('🔧 Tasks script loaded v2.0 - with debugging');
+    console.log('🔍 Available elements:');
+    console.log('  - inprogress-tasks container:', document.getElementById('inprogress-tasks') ? 'FOUND' : 'NOT FOUND');
+    console.log('  - todo-tasks container:', document.getElementById('todo-tasks') ? 'FOUND' : 'NOT FOUND');
     
     // Initial data load
+    console.log('🚀 Starting initial data load...');
     refreshTasksData();
     
     // Set up drag and drop (placeholder for future enhancement)
     setupDragAndDrop();
 });
+
+// Manual debug function for testing
+window.manualDebugTest = function() {
+    console.log('🐛 MANUAL DEBUG TEST STARTED');
+    console.log('='.repeat(50));
+    
+    // 1. Test all containers
+    const containers = ['todo-tasks', 'inprogress-tasks', 'blocked-tasks', 'inreview-tasks', 'done-tasks'];
+    console.log('📋 Container Check:');
+    containers.forEach(id => {
+        const element = document.getElementById(id);
+        console.log(`  ${id}: ${element ? '✅ FOUND' : '❌ NOT FOUND'}`);
+        if (element) {
+            console.log(`    Current content: ${element.innerHTML.substring(0, 100)}...`);
+        }
+    });
+    
+    // 2. Test current data state
+    console.log('\n📊 Data State:');
+    console.log(`  allTasks.length: ${allTasks.length}`);
+    console.log(`  filteredTasks.length: ${filteredTasks.length}`);
+    
+    if (allTasks.length > 0) {
+        const statusCounts = {};
+        allTasks.forEach(task => {
+            statusCounts[task.status] = (statusCounts[task.status] || 0) + 1;
+        });
+        console.log('  Task status breakdown:', statusCounts);
+        
+        // Show sample tasks
+        const inProgressTasks = allTasks.filter(t => t.status === 'in_progress');
+        console.log(`  Sample in_progress tasks:`);
+        inProgressTasks.slice(0, 3).forEach(task => {
+            console.log(`    - "${task.title}" (ID: ${task.id}, Status: ${task.status})`);
+        });
+    }
+    
+    // 3. Test manual container injection
+    console.log('\n🧪 Manual Container Test:');
+    const container = document.getElementById('inprogress-tasks');
+    if (container) {
+        const originalContent = container.innerHTML;
+        container.innerHTML = `
+            <div class="task-card bg-gray-50 rounded-lg border p-3 mb-3" style="border: 2px solid red;">
+                <h4 class="font-medium text-sm text-gray-900">🔴 DEBUG TEST TASK</h4>
+                <p class="text-xs text-gray-600">This is a manual test injection</p>
+                <span class="text-xs text-blue-600">Status: in_progress</span>
+            </div>
+        `;
+        console.log('✅ Manual injection successful - check the UI!');
+        
+        // Restore after 5 seconds
+        setTimeout(() => {
+            container.innerHTML = originalContent;
+            console.log('🔄 Restored original content');
+        }, 5000);
+    }
+    
+    // 4. Test createTaskCard function directly
+    console.log('\n🧪 Testing createTaskCard function:');
+    const inProgressTasks = allTasks.filter(t => t.status === 'in_progress');
+    if (inProgressTasks.length > 0) {
+        const testTask = inProgressTasks[0];
+        console.log('Testing with task:', testTask.title);
+        try {
+            const cardHTML = createTaskCard(testTask);
+            console.log('✅ createTaskCard succeeded');
+            console.log('Generated HTML preview:', cardHTML.substring(0, 200) + '...');
+            
+            // Test if the HTML is valid by trying to create an element
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = cardHTML;
+            console.log('✅ Generated HTML is valid');
+        } catch (error) {
+            console.error('❌ createTaskCard failed:', error);
+        }
+    }
+    
+    // 5. Test the actual update function
+    console.log('\n🔄 Testing updateTaskBoard function:');
+    try {
+        updateTaskBoard();
+        console.log('✅ updateTaskBoard() executed without errors');
+    } catch (error) {
+        console.error('❌ updateTaskBoard() failed:', error);
+    }
+    
+    // 5. API Test
+    console.log('\n🌐 API Test:');
+    fetch('/api/tasks')
+        .then(response => response.json())
+        .then(data => {
+            const inProgress = data.tasks.filter(t => t.status === 'in_progress');
+            console.log(`✅ API returned ${data.tasks.length} total tasks`);
+            console.log(`✅ API returned ${inProgress.length} in-progress tasks`);
+            if (inProgress.length > 0) {
+                console.log('Sample in-progress from API:', inProgress[0]);
+            }
+        })
+        .catch(error => console.error('❌ API Error:', error));
+    
+    console.log('='.repeat(50));
+    console.log('🐛 DEBUG TEST COMPLETE - Check console output above!');
+    
+    // Also show some key info in the UI
+    const debugInfo = `
+        Containers found: ${containers.filter(id => document.getElementById(id)).length}/${containers.length}<br>
+        Total tasks: ${allTasks.length}<br>
+        Filtered tasks: ${filteredTasks.length}<br>
+        In-progress tasks: ${allTasks.filter(t => t.status === 'in_progress').length}
+    `;
+    
+    // Show debug info in a temporary overlay
+    const overlay = document.createElement('div');
+    overlay.style.cssText = `
+        position: fixed; top: 20px; right: 20px; z-index: 9999;
+        background: white; border: 2px solid red; padding: 15px;
+        border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        font-family: monospace; font-size: 12px;
+    `;
+    overlay.innerHTML = `<strong>🐛 Debug Info:</strong><br>${debugInfo}<br><button onclick="this.parentElement.remove()">Close</button>`;
+    document.body.appendChild(overlay);
+    
+    setTimeout(() => {
+        if (overlay.parentElement) overlay.remove();
+    }, 10000);
+}
 
 // Basic drag and drop setup (placeholder)
 function setupDragAndDrop() {

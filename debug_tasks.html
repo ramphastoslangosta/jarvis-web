@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Debug Tasks</title>
+</head>
+<body>
+    <h1>Task Debug</h1>
+    <div id="debug-output"></div>
+    <div id="in-progress-container" style="border: 1px solid red; padding: 10px; margin: 10px;">
+        <h2>In Progress Tasks</h2>
+        <div id="inprogress-tasks"></div>
+    </div>
+
+    <script>
+        async function debugTasks() {
+            try {
+                const response = await fetch('/api/tasks');
+                const data = await response.json();
+                
+                const debugDiv = document.getElementById('debug-output');
+                debugDiv.innerHTML = `
+                    <p>Total tasks: ${data.tasks.length}</p>
+                    <p>API Response Status: ${response.status}</p>
+                    <h3>All Tasks:</h3>
+                    <pre>${JSON.stringify(data.tasks.map(t => ({title: t.title, status: t.status})), null, 2)}</pre>
+                `;
+                
+                // Filter in-progress tasks
+                const inProgressTasks = data.tasks.filter(task => task.status === 'in_progress');
+                console.log('In-progress tasks found:', inProgressTasks.length);
+                console.log('In-progress tasks:', inProgressTasks);
+                
+                const container = document.getElementById('inprogress-tasks');
+                if (inProgressTasks.length === 0) {
+                    container.innerHTML = '<div>No in-progress tasks found</div>';
+                } else {
+                    container.innerHTML = inProgressTasks.map(task => `
+                        <div style="border: 1px solid blue; margin: 5px; padding: 5px;">
+                            <strong>${task.title}</strong><br>
+                            Status: ${task.status}<br>
+                            Priority: ${task.priority}
+                        </div>
+                    `).join('');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('debug-output').innerHTML = `<p style="color: red;">Error: ${error.message}</p>`;
+            }
+        }
+        
+        debugTasks();
+    </script>
+</body>
+</html>

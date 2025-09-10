@@ -92,7 +92,7 @@ class AtomicTask:
 class AtomicTaskSystem:
     """Sistema principal para manejar atomic tasks"""
     
-    def __init__(self, data_dir: Path = Path(".jarvis/data")):
+    def __init__(self, data_dir: Path = Path("../jarvis-data/data")):
         self.data_dir = data_dir
         self.tasks_file = data_dir / "atomic_tasks.json"
         self.sprint_file = data_dir / "current_sprint.yaml"
@@ -565,7 +565,7 @@ def main():
     report = task_system.generate_daily_task_report()
     
     # Guardar reporte
-    report_file = Path(".jarvis/outputs/daily_task_report.md")
+    report_file = Path("../jarvis-data/outputs/daily_task_report.md")
     report_file.parent.mkdir(parents=True, exist_ok=True)
     
     with open(report_file, 'w', encoding='utf-8') as f:

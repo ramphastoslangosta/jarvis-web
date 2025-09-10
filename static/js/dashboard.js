@@ -21,14 +21,14 @@ function updateDashboardUI(data) {
     JarvisApp.data.dashboardData = data;
     
     // Update system status cards
-    updateSystemStatusCards(data.system_status);
+    updateSystemStatusCards(data);
     
     // Update today's metrics
     updateTodayMetrics(data.today_metrics);
     
     // Update task lists
-    updateReadyTasks(data.ready_tasks);
-    updateActiveTasks(data.active_tasks);
+    updateReadyTasks(data.recent_activity ? data.recent_activity.ready_tasks : []);
+    updateActiveTasks(data.recent_activity ? data.recent_activity.active_tasks : []);
     
     // Update sprint info
     updateSprintInfo(data.sprint_info);
@@ -36,40 +36,44 @@ function updateDashboardUI(data) {
     console.log('Dashboard UI updated', data);
 }
 
-function updateSystemStatusCards(systemStatus) {
-    // Workflows count
+function updateSystemStatusCards(data) {
+    const systemStatus = data.system_status;
+    const tasks = data.tasks;
+    const sprint = data.sprint_info;
+    
+    // Workflows count (placeholder - would need workflow data)
     const workflowsCount = document.getElementById('workflows-count');
-    if (workflowsCount && systemStatus.workflows) {
-        workflowsCount.textContent = `${systemStatus.workflows.active}/${systemStatus.workflows.total}`;
+    if (workflowsCount) {
+        workflowsCount.textContent = '5/5'; // Placeholder
     }
     
     // Tasks count
     const tasksCount = document.getElementById('tasks-count');
-    if (tasksCount && systemStatus.tasks) {
-        tasksCount.textContent = `${systemStatus.tasks.in_progress}/${systemStatus.tasks.total}`;
+    if (tasksCount && tasks) {
+        tasksCount.textContent = `${tasks.in_progress}/${tasks.total}`;
     }
     
     // Tasks completed today
     const tasksCompletedToday = document.getElementById('tasks-completed-today');
-    if (tasksCompletedToday && systemStatus.tasks) {
-        tasksCompletedToday.textContent = systemStatus.tasks.completed_today || 0;
+    if (tasksCompletedToday && tasks) {
+        tasksCompletedToday.textContent = tasks.completed || 0;
     }
     
     // Sprint progress
     const sprintProgress = document.getElementById('sprint-progress');
-    if (sprintProgress && systemStatus.sprint) {
-        sprintProgress.textContent = `${systemStatus.sprint.progress}%`;
+    if (sprintProgress && sprint) {
+        sprintProgress.textContent = `${sprint.progress}%`;
     }
     
     // Sprint days remaining
     const sprintDaysRemaining = document.getElementById('sprint-days-remaining');
-    if (sprintDaysRemaining && systemStatus.sprint) {
-        sprintDaysRemaining.textContent = systemStatus.sprint.days_remaining;
+    if (sprintDaysRemaining && sprint) {
+        sprintDaysRemaining.textContent = sprint.days_remaining;
     }
     
     // System health
     const systemHealth = document.getElementById('system-health');
-    if (systemHealth) {
+    if (systemHealth && systemStatus) {
         systemHealth.textContent = (systemStatus.status || 'Unknown').charAt(0).toUpperCase() + (systemStatus.status || 'unknown').slice(1);
     }
 }

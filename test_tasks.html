@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Task Container Test</title>
+    <style>
+        .container { border: 2px solid red; margin: 10px; padding: 10px; min-height: 100px; }
+        .task-card { border: 1px solid blue; margin: 5px; padding: 5px; background: #f0f0f0; }
+    </style>
+</head>
+<body>
+    <h1>Task Container Debug Test</h1>
+    
+    <div class="container">
+        <h2>Test Container: inprogress-tasks</h2>
+        <div id="inprogress-tasks">Loading...</div>
+    </div>
+    
+    <div class="container">
+        <h2>Test Container: todo-tasks</h2>
+        <div id="todo-tasks">Loading...</div>
+    </div>
+
+    <div class="container">
+        <h2>Debug Info</h2>
+        <div id="debug-info"></div>
+    </div>
+
+    <script>
+        console.log('=== TASK CONTAINER TEST STARTED ===');
+        
+        async function testTaskContainers() {
+            const debugInfo = document.getElementById('debug-info');
+            const inProgressContainer = document.getElementById('inprogress-tasks');
+            const todoContainer = document.getElementById('todo-tasks');
+            
+            console.log('Container elements found:', {
+                inProgress: !!inProgressContainer,
+                todo: !!todoContainer
+            });
+            
+            debugInfo.innerHTML += '<p>1. Containers found: ' + 
+                (inProgressContainer ? 'inprogress-tasks ✓' : 'inprogress-tasks ✗') + ', ' +
+                (todoContainer ? 'todo-tasks ✓' : 'todo-tasks ✗') + '</p>';
+            
+            try {
+                console.log('Fetching tasks from API...');
+                const response = await fetch('/api/tasks');
+                const data = await response.json();
+                
+                console.log('API Response:', data);
+                debugInfo.innerHTML += `<p>2. API returned ${data.tasks.length} tasks</p>`;
+                
+                // Filter tasks by status
+                const inProgressTasks = data.tasks.filter(t => t.status === 'in_progress');
+                const todoTasks = data.tasks.filter(t => t.status === 'todo');
+                
+                console.log('Filtered tasks:', {
+                    inProgress: inProgressTasks.length,
+                    todo: todoTasks.length
+                });
+                
+                debugInfo.innerHTML += `<p>3. Filtered: ${inProgressTasks.length} in-progress, ${todoTasks.length} todo</p>`;
+                
+                // Render in-progress tasks
+                if (inProgressTasks.length === 0) {
+                    inProgressContainer.innerHTML = '<div>No in-progress tasks</div>';
+                } else {
+                    inProgressContainer.innerHTML = inProgressTasks.map(task => 
+                        `<div class="task-card">
+                            <strong>${task.title}</strong><br>
+                            Status: ${task.status}<br>
+                            Priority: ${task.priority}
+                        </div>`
+                    ).join('');
+                }
+                
+                // Render todo tasks
+                if (todoTasks.length === 0) {
+                    todoContainer.innerHTML = '<div>No todo tasks</div>';
+                } else {
+                    todoContainer.innerHTML = todoTasks.map(task => 
+                        `<div class="task-card">
+                            <strong>${task.title}</strong><br>
+                            Status: ${task.status}<br>
+                            Priority: ${task.priority}
+                        </div>`
+                    ).join('');
+                }
+                
+                debugInfo.innerHTML += '<p>4. Rendering complete!</p>';
+                console.log('Rendering complete');
+                
+            } catch (error) {
+                console.error('Error:', error);
+                debugInfo.innerHTML += `<p style="color: red;">Error: ${error.message}</p>`;
+            }
+        }
+        
+        // Run test when page loads
+        document.addEventListener('DOMContentLoaded', testTaskContainers);
+    </script>
+</body>
+</html>

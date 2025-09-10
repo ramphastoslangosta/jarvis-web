@@ -8,6 +8,7 @@ from fastapi import FastAPI, Request, HTTPException, WebSocket, WebSocketDisconn
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
 import asyncio
 import json
 import sys
@@ -29,6 +30,15 @@ app = FastAPI(
     title="Jarvis AI Agent Control Panel",
     description="Web interface for managing and monitoring the Jarvis AI personal assistant system",
     version="1.0.0"
+)
+
+# Add CORS middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # In production, specify your domain
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 # Setup templates and static files
@@ -166,6 +176,18 @@ async def settings_page(request: Request):
         "config": config
     })
 
+@app.get("/debug", response_class=HTMLResponse)
+async def debug_page():
+    """Debug page for testing tasks"""
+    with open("debug_tasks.html", 'r') as f:
+        return HTMLResponse(content=f.read())
+
+@app.get("/test", response_class=HTMLResponse)
+async def test_page():
+    """Simple test page for task containers"""
+    with open("test_tasks.html", 'r') as f:
+        return HTMLResponse(content=f.read())
+
 # API Routes
 
 @app.get("/api/status")
@@ -175,34 +197,25 @@ async def api_status():
 
 @app.get("/api/dashboard")
 async def api_dashboard():
-    """Get dashboard data"""
-    system_status = get_system_status()
-    sprint_data = load_sprint_data()
-    ready_tasks = task_system.get_ready_tasks()[:5]  # Top 5 ready tasks
-    in_progress_tasks = task_system.get_tasks_by_status(TaskStatus.IN_PROGRESS)
+    """Get dashboard data with real metrics"""
+    from metrics_system import get_dashboard_metrics
     
-    return {
-        "system_status": system_status,
-        "sprint_info": sprint_data.get('sprint_info', {}),
-        "today_metrics": sprint_data.get('daily_metrics', {}).get('2025-09-10', {}),
-        "ready_tasks": [
-            {
-                "id": task.id,
-                "title": task.title,
-                "priority": task.priority.value,
-                "estimated_hours": task.estimated_hours,
-                "type": task.type.value
-            } for task in ready_tasks
-        ],
-        "active_tasks": [
-            {
-                "id": task.id,
-                "title": task.title,
-                "priority": task.priority.value,
-                "started_at": task.started_at
-            } for task in in_progress_tasks
-        ]
-    }
+    try:
+        # Get comprehensive dashboard data from metrics system
+        dashboard_data = await get_dashboard_metrics()
+        return dashboard_data
+    except Exception as e:
+        # Fallback to basic system status if metrics system fails
+        print(f"Error getting dashboard metrics: {e}")
+        system_status = get_system_status()
+        sprint_data = load_sprint_data()
+        
+        return {
+            "system_status": system_status,
+            "sprint_info": sprint_data.get('sprint_info', {}),
+            "today_metrics": sprint_data.get('daily_metrics', {}).get(datetime.now().strftime('%Y-%m-%d'), {}),
+            "error": "Metrics system unavailable, showing basic data"
+        }
 
 @app.get("/api/tasks")
 async def api_get_tasks(status: str = None, priority: str = None):
@@ -323,21 +336,152 @@ async def run_workflow_background(scheduler, workflow, workflow_name):
 
 @app.get("/api/metrics")
 async def api_get_metrics():
-    """Get time series metrics data"""
-    sprint_data = load_sprint_data()
-    daily_metrics = sprint_data.get('daily_metrics', {})
+    """Get time series metrics data with real dashboard integration"""
+    from metrics_system import get_dashboard_metrics
     
-    # Format for charts
-    dates = list(daily_metrics.keys())
-    commits = [daily_metrics[date].get('commits', 0) for date in dates]
-    focus_hours = [daily_metrics[date].get('focus_hours', 0) for date in dates]
+    try:
+        # Get comprehensive metrics data
+        dashboard_data = await get_dashboard_metrics()
+        
+        # Extract chart data
+        charts_data = dashboard_data.get('charts_data', {})
+        
+        return {
+            "dates": [item['date'] for item in charts_data.get('daily_commits', [])],
+            "commits": [item['value'] for item in charts_data.get('daily_commits', [])],
+            "focus_hours": [item['value'] for item in charts_data.get('daily_focus_hours', [])],
+            "task_progress": [item['value'] for item in charts_data.get('task_progress', [])],
+            "task_stats": dashboard_data.get('tasks', {}),
+            "sprint_info": dashboard_data.get('sprint_info', {}),
+            "reports": dashboard_data.get('reports', {})
+        }
+    except Exception as e:
+        print(f"Error getting metrics: {e}")
+        # Fallback to basic data
+        sprint_data = load_sprint_data()
+        daily_metrics = sprint_data.get('daily_metrics', {})
+        
+        dates = list(daily_metrics.keys())
+        commits = [daily_metrics[date].get('commits', 0) for date in dates]
+        focus_hours = [daily_metrics[date].get('focus_hours', 0) for date in dates]
+        
+        return {
+            "dates": dates,
+            "commits": commits,
+            "focus_hours": focus_hours,
+            "task_stats": task_system.get_task_statistics()
+        }
+
+@app.get("/api/reports/{report_type}")
+async def api_get_report(report_type: str, report_id: str = "latest"):
+    """Get specific report content"""
+    from glob import glob
+    import os
     
-    return {
-        "dates": dates,
-        "commits": commits,
-        "focus_hours": focus_hours,
-        "task_stats": task_system.get_task_statistics()
-    }
+    try:
+        outputs_dir = Path("../jarvis-data/outputs")
+        
+        # Define report type mappings to directories and file patterns
+        report_mappings = {
+            "sprint_coach": {
+                "directory": "coaching_sessions",
+                "pattern": "sprint_coach_*.md"
+            },
+            "coaching": {
+                "directory": "coaching_sessions",
+                "pattern": "coaching_*.md"
+            },
+            "morning_briefing": {
+                "directory": "briefings",
+                "pattern": "morning_brief*.md"
+            },
+            "goal_analysis": {
+                "directory": "goal_analysis",
+                "pattern": "goal_analysis_*.md"
+            }
+        }
+        
+        # Find the right directory and pattern
+        mapping = report_mappings.get(report_type)
+        if not mapping:
+            # Try to find in general outputs directory
+            pattern = f"*{report_type}*.md"
+            search_paths = [outputs_dir / "**" / pattern]
+        else:
+            search_paths = [outputs_dir / mapping["directory"] / mapping["pattern"]]
+        
+        report_files = []
+        for search_path in search_paths:
+            report_files.extend(glob(str(search_path), recursive=True))
+        
+        if not report_files:
+            raise HTTPException(status_code=404, detail=f"No {report_type} reports found")
+        
+        # Get the latest file if report_id is "latest"
+        if report_id == "latest":
+            report_file = max(report_files, key=os.path.getmtime)
+        else:
+            # Try to find specific report by ID (could be timestamp or filename)
+            matching_files = [f for f in report_files if report_id in f]
+            if not matching_files:
+                raise HTTPException(status_code=404, detail=f"Report {report_id} not found")
+            report_file = matching_files[0]
+        
+        # Read the report content
+        with open(report_file, 'r', encoding='utf-8') as f:
+            content = f.read()
+        
+        # Parse basic metadata
+        file_name = Path(report_file).name
+        file_stats = os.stat(report_file)
+        created_time = datetime.fromtimestamp(file_stats.st_mtime)
+        
+        # Try to extract key insights from sprint coach reports
+        insights = []
+        recommendations = []
+        
+        if report_type == "sprint_coach":
+            lines = content.split('\n')
+            in_achievements = False
+            in_risks = False
+            in_recommendations = False
+            
+            for line in lines:
+                line = line.strip()
+                if "✅ Logros destacados" in line or "### ✅" in line:
+                    in_achievements = True
+                    continue
+                elif "⚠️ Análisis de riesgos" in line or "### ⚠️" in line:
+                    in_risks = True
+                    in_achievements = False
+                    continue
+                elif "Acciones correctivas sugeridas" in line or "💡 Reflexión" in line:
+                    in_recommendations = True
+                    in_risks = False
+                    continue
+                elif line.startswith("###") or line.startswith("##"):
+                    in_achievements = in_risks = in_recommendations = False
+                
+                if (in_achievements or in_risks) and line.startswith("- "):
+                    insights.append(line[2:])  # Remove "- " prefix
+                elif in_recommendations and (line.startswith("1. ") or line.startswith("2. ") or line.startswith("3. ")):
+                    recommendations.append(line[3:])  # Remove number prefix
+        
+        return {
+            "report_type": report_type,
+            "report_id": report_id,
+            "filename": file_name,
+            "created_at": created_time.isoformat(),
+            "content": content,
+            "insights": insights[:5],  # Limit to top 5 insights
+            "recommendations": recommendations[:3]  # Limit to top 3 recommendations
+        }
+        
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail=f"Report file not found")
+    except Exception as e:
+        print(f"Error loading report {report_type}: {e}")
+        raise HTTPException(status_code=500, detail=f"Error loading report: {str(e)}")
 
 # WebSocket endpoint
 @app.websocket("/ws")
