@@ -1,0 +1,406 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="px-4 py-6 sm:px-0">
+    <!-- Page Header -->
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900">Reports & Analytics</h1>
+        <p class="mt-2 text-gray-600">View your productivity insights and generated reports</p>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <div class="text-2xl">📊</div>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">This Week</dt>
+                            <dd class="text-lg font-medium text-gray-900">8 commits</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <div class="text-2xl">⏰</div>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">Focus Time</dt>
+                            <dd class="text-lg font-medium text-gray-900">15.5h</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <div class="text-2xl">✅</div>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">Tasks Done</dt>
+                            <dd class="text-lg font-medium text-gray-900">12</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <div class="text-2xl">🎯</div>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">Sprint Progress</dt>
+                            <dd class="text-lg font-medium text-gray-900">60%</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+        <!-- Productivity Chart -->
+        <div class="bg-white shadow rounded-lg">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <h3 class="text-lg font-medium text-gray-900">Weekly Productivity</h3>
+            </div>
+            <div class="p-6">
+                <canvas id="productivity-chart" height="300"></canvas>
+            </div>
+        </div>
+
+        <!-- Task Completion Chart -->
+        <div class="bg-white shadow rounded-lg">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <h3 class="text-lg font-medium text-gray-900">Task Completion Rate</h3>
+            </div>
+            <div class="p-6">
+                <canvas id="tasks-chart" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Reports -->
+    <div class="bg-white shadow rounded-lg">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <div class="flex justify-between items-center">
+                <h3 class="text-lg font-medium text-gray-900">Recent Reports</h3>
+                <button onclick="refreshReports()" class="bg-jarvis-600 text-white px-4 py-2 rounded-md hover:bg-jarvis-700 text-sm">
+                    🔄 Refresh
+                </button>
+            </div>
+        </div>
+        <div class="overflow-hidden">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Report Type</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Generated</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Key Insights</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200" id="reports-table">
+                    <tr>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="flex items-center">
+                                <div class="text-2xl mr-3">🎯</div>
+                                <div>
+                                    <div class="text-sm font-medium text-gray-900">Sprint Coaching</div>
+                                    <div class="text-sm text-gray-500">Daily productivity analysis</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            30 minutes ago
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-500">
+                            <div class="space-y-1">
+                                <div>• Overall score: 9/10</div>
+                                <div>• 4 commits completed</div>
+                                <div>• High velocity day</div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                            <button onclick="viewReport('sprint_coach', 'latest')" class="text-jarvis-600 hover:text-jarvis-900">View</button>
+                            <button onclick="downloadReport('sprint_coach', 'latest')" class="text-green-600 hover:text-green-900">Download</button>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="flex items-center">
+                                <div class="text-2xl mr-3">📊</div>
+                                <div>
+                                    <div class="text-sm font-medium text-gray-900">Goal Analysis</div>
+                                    <div class="text-sm text-gray-500">Weekly goal progress review</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            1 hour ago
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-500">
+                            <div class="space-y-1">
+                                <div>• 25% overall progress</div>
+                                <div>• AI systems goal accelerating</div>
+                                <div>• Productivity on track</div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                            <button onclick="viewReport('goal_analysis', 'latest')" class="text-jarvis-600 hover:text-jarvis-900">View</button>
+                            <button onclick="downloadReport('goal_analysis', 'latest')" class="text-green-600 hover:text-green-900">Download</button>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="flex items-center">
+                                <div class="text-2xl mr-3">🌅</div>
+                                <div>
+                                    <div class="text-sm font-medium text-gray-900">Morning Briefing</div>
+                                    <div class="text-sm text-gray-500">Daily overview and planning</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            2 hours ago
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-500">
+                            <div class="space-y-1">
+                                <div>• 3 calendar events today</div>
+                                <div>• Weather: Sunny, 24°C</div>
+                                <div>• 5 ready tasks identified</div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                            <button onclick="viewReport('morning_briefing', 'latest')" class="text-jarvis-600 hover:text-jarvis-900">View</button>
+                            <button onclick="downloadReport('morning_briefing', 'latest')" class="text-green-600 hover:text-green-900">Download</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Report Modal -->
+<div id="report-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-screen overflow-y-auto">
+        <div class="px-6 py-4 border-b">
+            <div class="flex justify-between items-center">
+                <h3 class="text-lg font-medium" id="report-modal-title">Report Viewer</h3>
+                <button onclick="closeReportModal()" class="text-gray-400 hover:text-gray-600">
+                    <span class="sr-only">Close</span>
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <div class="px-6 py-4" id="report-modal-content">
+            <!-- Content will be loaded dynamically -->
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Reports page specific code
+let productivityChart = null;
+let tasksChart = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+    console.log('Reports page loaded');
+    initializeCharts();
+});
+
+async function initializeCharts() {
+    try {
+        const metricsData = await JarvisApp.api('/metrics');
+        createProductivityChart(metricsData);
+        createTasksChart(metricsData);
+    } catch (error) {
+        console.error('Failed to load metrics for charts:', error);
+    }
+}
+
+function createProductivityChart(metricsData) {
+    const ctx = document.getElementById('productivity-chart');
+    if (!ctx) return;
+    
+    const chartData = {
+        labels: metricsData.dates || [],
+        datasets: [
+            {
+                label: 'Commits',
+                data: metricsData.commits || [],
+                borderColor: 'rgb(14, 165, 233)',
+                backgroundColor: 'rgba(14, 165, 233, 0.1)',
+                tension: 0.1,
+                fill: true
+            },
+            {
+                label: 'Focus Hours',
+                data: metricsData.focus_hours || [],
+                borderColor: 'rgb(16, 185, 129)',
+                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                tension: 0.1,
+                fill: true,
+                yAxisID: 'y1'
+            }
+        ]
+    };
+    
+    const chartOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                type: 'linear',
+                display: true,
+                position: 'left',
+                title: {
+                    display: true,
+                    text: 'Commits'
+                }
+            },
+            y1: {
+                type: 'linear',
+                display: true,
+                position: 'right',
+                title: {
+                    display: true,
+                    text: 'Hours'
+                },
+                grid: {
+                    drawOnChartArea: false,
+                }
+            }
+        },
+        plugins: {
+            legend: {
+                position: 'top'
+            }
+        }
+    };
+    
+    productivityChart = new Chart(ctx, {
+        type: 'line',
+        data: chartData,
+        options: chartOptions
+    });
+}
+
+function createTasksChart(metricsData) {
+    const ctx = document.getElementById('tasks-chart');
+    if (!ctx) return;
+    
+    const taskStats = metricsData.task_stats || {};
+    const statusData = taskStats.by_status || {};
+    
+    const chartData = {
+        labels: Object.keys(statusData).map(key => key.replace('_', ' ').toUpperCase()),
+        datasets: [{
+            data: Object.values(statusData),
+            backgroundColor: [
+                '#6b7280', // todo
+                '#3b82f6', // in_progress
+                '#ef4444', // blocked
+                '#8b5cf6', // in_review
+                '#10b981', // done
+                '#9ca3af'  // cancelled
+            ],
+            borderWidth: 2,
+            borderColor: '#ffffff'
+        }]
+    };
+    
+    const chartOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    };
+    
+    tasksChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: chartData,
+        options: chartOptions
+    });
+}
+
+function viewReport(reportType, reportId) {
+    const modal = document.getElementById('report-modal');
+    const title = document.getElementById('report-modal-title');
+    const content = document.getElementById('report-modal-content');
+    
+    title.textContent = `${reportType.replace('_', ' ').toUpperCase()} Report`;
+    
+    // Mock report content - in real implementation, this would fetch from API
+    content.innerHTML = `
+        <div class="prose max-w-none">
+            <div class="bg-yellow-50 border border-yellow-200 rounded-md p-4 mb-6">
+                <div class="flex">
+                    <div class="ml-3">
+                        <h3 class="text-sm font-medium text-yellow-800">
+                            Demo Mode
+                        </h3>
+                        <div class="mt-2 text-sm text-yellow-700">
+                            <p>This is a demo interface. In the full implementation, this would show the actual generated report content from the ${reportType} workflow.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <h1>📊 Sample Report Content</h1>
+            <p>This would contain the actual markdown content generated by the ${reportType} workflow.</p>
+            
+            <h2>Key Insights</h2>
+            <ul>
+                <li>Sample insight 1</li>
+                <li>Sample insight 2</li>
+                <li>Sample insight 3</li>
+            </ul>
+            
+            <h2>Recommendations</h2>
+            <p>This section would contain actionable recommendations based on the analysis.</p>
+        </div>
+    `;
+    
+    modal.classList.remove('hidden');
+}
+
+function closeReportModal() {
+    document.getElementById('report-modal').classList.add('hidden');
+}
+
+function downloadReport(reportType, reportId) {
+    JarvisApp.showSuccess(`Download functionality will fetch the actual ${reportType} report file`);
+}
+
+function refreshReports() {
+    JarvisApp.showSuccess('Reports refreshed (in full implementation, this would reload the reports table)');
+}
+</script>
+{% endblock %}

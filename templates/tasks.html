@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="px-4 py-6 sm:px-0">
+    <!-- Page Header -->
+    <div class="mb-8">
+        <div class="flex justify-between items-center">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900">Tasks</h1>
+                <p class="mt-2 text-gray-600">Manage and track your atomic tasks</p>
+            </div>
+            <div class="flex space-x-3">
+                <button onclick="showAddTaskModal()" class="bg-jarvis-600 text-white px-4 py-2 rounded-md hover:bg-jarvis-700 text-sm font-medium">
+                    ➕ Add Task
+                </button>
+                <button onclick="refreshTasksData()" class="bg-gray-600 text-white px-4 py-2 rounded-md hover:bg-gray-700 text-sm font-medium">
+                    🔄 Refresh
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters and Stats -->
+    <div class="bg-white shadow rounded-lg mb-6">
+        <div class="px-6 py-4">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <!-- Filters -->
+                <div class="flex flex-wrap items-center space-x-4">
+                    <select id="status-filter" onchange="applyFilters()" class="rounded-md border-gray-300 text-sm">
+                        <option value="">All Status</option>
+                        <option value="todo">Todo</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="blocked">Blocked</option>
+                        <option value="in_review">In Review</option>
+                        <option value="done">Done</option>
+                    </select>
+                    
+                    <select id="priority-filter" onchange="applyFilters()" class="rounded-md border-gray-300 text-sm">
+                        <option value="">All Priority</option>
+                        <option value="critical">Critical</option>
+                        <option value="high">High</option>
+                        <option value="medium">Medium</option>
+                        <option value="low">Low</option>
+                    </select>
+                    
+                    <input type="text" id="search-input" placeholder="Search tasks..." onkeyup="applyFilters()" 
+                           class="rounded-md border-gray-300 text-sm w-64">
+                </div>
+                
+                <!-- Stats -->
+                <div id="task-stats" class="flex space-x-6 text-sm text-gray-600">
+                    <span>Total: <span id="total-tasks" class="font-medium">-</span></span>
+                    <span>In Progress: <span id="inprogress-tasks" class="font-medium">-</span></span>
+                    <span>Done: <span id="done-tasks" class="font-medium">-</span></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Task Board (Kanban Style) -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+        <!-- Todo Column -->
+        <div class="task-column" data-status="todo">
+            <div class="bg-white rounded-lg shadow-sm border-t-4 border-gray-400 h-full">
+                <div class="px-4 py-3 border-b">
+                    <h3 class="font-medium text-gray-900 flex items-center">
+                        <span class="status-dot status-todo"></span>
+                        Todo (<span id="todo-count">0</span>)
+                    </h3>
+                </div>
+                <div id="todo-tasks" class="p-4 space-y-3 min-h-96">
+                    <!-- Tasks will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- In Progress Column -->
+        <div class="task-column" data-status="in_progress">
+            <div class="bg-white rounded-lg shadow-sm border-t-4 border-blue-500 h-full">
+                <div class="px-4 py-3 border-b">
+                    <h3 class="font-medium text-gray-900 flex items-center">
+                        <span class="status-dot status-in-progress"></span>
+                        In Progress (<span id="inprogress-count">0</span>)
+                    </h3>
+                </div>
+                <div id="inprogress-tasks" class="p-4 space-y-3 min-h-96">
+                    <!-- Tasks will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Blocked Column -->
+        <div class="task-column" data-status="blocked">
+            <div class="bg-white rounded-lg shadow-sm border-t-4 border-red-500 h-full">
+                <div class="px-4 py-3 border-b">
+                    <h3 class="font-medium text-gray-900 flex items-center">
+                        <span class="status-dot status-blocked"></span>
+                        Blocked (<span id="blocked-count">0</span>)
+                    </h3>
+                </div>
+                <div id="blocked-tasks" class="p-4 space-y-3 min-h-96">
+                    <!-- Tasks will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- In Review Column -->
+        <div class="task-column" data-status="in_review">
+            <div class="bg-white rounded-lg shadow-sm border-t-4 border-purple-500 h-full">
+                <div class="px-4 py-3 border-b">
+                    <h3 class="font-medium text-gray-900 flex items-center">
+                        <span class="status-dot status-in-review"></span>
+                        In Review (<span id="inreview-count">0</span>)
+                    </h3>
+                </div>
+                <div id="in_review-tasks" class="p-4 space-y-3 min-h-96">
+                    <!-- Tasks will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Done Column -->
+        <div class="task-column" data-status="done">
+            <div class="bg-white rounded-lg shadow-sm border-t-4 border-green-500 h-full">
+                <div class="px-4 py-3 border-b">
+                    <h3 class="font-medium text-gray-900 flex items-center">
+                        <span class="status-dot status-done"></span>
+                        Done (<span id="done-count">0</span>)
+                    </h3>
+                </div>
+                <div id="done-tasks" class="p-4 space-y-3 min-h-96">
+                    <!-- Tasks will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Task Detail Modal -->
+<div id="task-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-screen overflow-y-auto">
+        <div class="px-6 py-4 border-b">
+            <div class="flex justify-between items-center">
+                <h3 class="text-lg font-medium" id="modal-title">Task Details</h3>
+                <button onclick="closeTaskModal()" class="text-gray-400 hover:text-gray-600">
+                    <span class="sr-only">Close</span>
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <div class="px-6 py-4" id="modal-content">
+            <!-- Content will be loaded dynamically -->
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/tasks.js"></script>
+{% endblock %}
